@@ -23,6 +23,7 @@ from .api import (
     DaliborFarnyLocalAPI,
     normalize_host,
 )
+from .coordinator import local_clock_name
 from .const import (
     CONF_CLOCK_ID,
     CONF_CONNECTION,
@@ -70,7 +71,7 @@ class NixieClockConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def _create_local_entry(self, host: str, info: dict[str, Any]) -> ConfigFlowResult:
         return self.async_create_entry(
-            title=info.get("name") or info.get("hostname") or host,
+            title=local_clock_name(info),
             data={CONF_CONNECTION: CONNECTION_LOCAL, CONF_HOST: host},
         )
 
@@ -130,7 +131,7 @@ class NixieClockConfigFlow(ConfigFlow, domain=DOMAIN):
 
         self._host = discovery_info.ip
         self.context["title_placeholders"] = {
-            "name": self._info.get("name") or discovery_info.hostname
+            "name": local_clock_name(self._info)
         }
         return await self.async_step_discovery_confirm()
 
@@ -146,7 +147,7 @@ class NixieClockConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="discovery_confirm",
             description_placeholders={
-                "name": self._info.get("name") or self._host,
+                "name": local_clock_name(self._info),
                 "host": self._host,
             },
         )

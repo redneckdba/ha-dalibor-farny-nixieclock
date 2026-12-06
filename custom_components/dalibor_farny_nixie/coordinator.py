@@ -60,6 +60,18 @@ def _model(product: Any, fallback: str | None) -> str:
     return fallback or "Nixie Clock"
 
 
+def local_clock_name(info: dict[str, Any]) -> str:
+    """Build a device name like the cloud does, e.g. "Puri Nixie Clock #95"."""
+    base = info.get("name") or _model(info.get("product"), None)
+    serial = info.get("serial")
+    if serial is None or str(serial).strip() == "" or "#" in base:
+        return base or info.get("hostname") or "Nixie Clock"
+    serial = str(serial).strip()
+    if serial.isdigit():
+        serial = str(int(serial))  # "0095" -> "95", like the cloud
+    return f"{base} #{serial}"
+
+
 class NixieClockCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Common base for the local and the cloud coordinator.
 
@@ -134,7 +146,7 @@ class LocalCoordinator(NixieClockCoordinator):
         self.device = DeviceInfo(
             identifiers={(DOMAIN, self.unique_base)},
             connections={(CONNECTION_NETWORK_MAC, mac)} if mac else set(),
-            name=info.get("name") or info.get("hostname") or "Nixie Clock",
+            name=local_clock_name(info),
             manufacturer=MANUFACTURER,
             model=model,
             sw_version=info.get("fw"),
