@@ -1,92 +1,91 @@
-"""Light platform for Dalibor Farny Nixie Clock."""
+"""Light platform for Dalibor Farny Nixie Clock (tube brightness)."""
 from __future__ import annotations
 
-import logging
+from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
     ColorMode,
     LightEntity,
+    LightEntityDescription,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import BRIGHTNESS_MAP, BRIGHTNESS_REVERSE_MAP, DOMAIN
-from .entity import NixieClockEntity
+from .const import BRIGHTNESS_MAP, BRIGHTNESS_REVERSE_MAP
+from .coordinator import NixieConfigEntry
+from .entity import NixieClockEntity, NixieEntityDescription
 
-_LOGGER = logging.getLogger(__name__)
+BRIGHTNESS_OFF = 1
+BRIGHTNESS_LOWEST = 6  # "Very Low"
+
+
+@dataclass(frozen=True, kw_only=True)
+class NixieLightDescription(LightEntityDescription, NixieEntityDescription):
+    """Describes a brightness light."""
+
+
+LIGHTS = (
+    NixieLightDescription(
+        key="brightnessday",
+        name="Brightness (Day)",
+        unique_suffix="brightness_day",
+    ),
+    NixieLightDescription(
+        key="brightnessnight",
+        name="Brightness (Night)",
+        unique_suffix="brightness_night",
+    ),
+)
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: NixieConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Dalibor Farny Nixie Clock lights."""
-    data = hass.data[DOMAIN][entry.entry_id]
-    coordinator = data["coordinator"]
-    api = data["api"]
-    clock_id = data["clock_id"]
-    device_info = data["device_info"]
-    clock_name = data["clock_name"]
-    product_name = data["product_name"]
-
+    coordinator = entry.runtime_data
     async_add_entities(
-        [
-            NixieClockLight(coordinator, api, clock_id, device_info, clock_name, product_name, "day"),
-            NixieClockLight(coordinator, api, clock_id, device_info, clock_name, product_name, "night"),
-        ]
+        NixieClockLight(coordinator, description)
+        for description in LIGHTS
+        if coordinator.supports(description.key)
     )
 
 
 class NixieClockLight(NixieClockEntity, LightEntity):
-    """Representation of a Nixie Clock light."""
+    """Tube brightness for day or night mode."""
 
     _attr_color_mode = ColorMode.BRIGHTNESS
     _attr_supported_color_modes = {ColorMode.BRIGHTNESS}
 
-    def __init__(self, coordinator, api, clock_id: str, device_info: dict, clock_name: str, product_name: str, mode: str) -> None:
-        """Initialize the light."""
-        super().__init__(coordinator, clock_id, device_info, clock_name, product_name)
-        self._api = api
-        self._mode = mode
-        self._attr_unique_id = f"{clock_id}_brightness_{mode}"
-        self._attr_name = f"{clock_name} Brightness ({mode.title()})"
-
     @property
     def brightness(self) -> int | None:
         """Return the brightness of this light."""
-        if self._mode == "day":
-            value = self.coordinator.data.get("brightness_day")
-        else:
-            value = self.coordinator.data.get("brightness_night")
-
-        if value is None:
+        if (value := self.value) is None:
             return None
-
-        # Map API value to HA brightness (0-255)
         return BRIGHTNESS_MAP.get(value, 128)
 
     @property
-    def is_on(self) -> bool:
+    def is_on(self) -> bool | None:
         """Return true if light is on."""
-        return self.brightness is not None and self.brightness > 0
+        if (brightness := self.brightness) is None:
+            return None
+        return brightness > 0
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        """Turn the light on."""
+        """Turn the light on, rounded to the nearest level the clock supports."""
         brightness = kwargs.get(ATTR_BRIGHTNESS, 255)
-
-        # Find closest API value
-        closest_ha = min(BRIGHTNESS_REVERSE_MAP.keys(), key=lambda x: abs(x - brightness))
-        api_value = BRIGHTNESS_REVERSE_MAP[closest_ha]
-
-        parameter = "brightnessday" if self._mode == "day" else "brightnessnight"
-
-        await self.coordinator.async_set_parameter(parameter, api_value)
+        closest = min(BRIGHTNESS_REVERSE_MAP, key=lambda x: abs(x - brightness))
+        api_value = BRIGHTNESS_REVERSE_MAP[closest]
+        if api_value == BRIGHTNESS_OFF:
+            # Turning on with a very low brightness must not switch the tubes off
+            api_value = BRIGHTNESS_LOWEST
+        await self.coordinator.async_set_parameter(self.entity_description.key, api_value)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the light off."""
-        parameter = "brightnessday" if self._mode == "day" else "brightnessnight"
-        await self.coordinator.async_set_parameter(parameter, 1)  # 1 = Off
+        await self.coordinator.async_set_parameter(
+            self.entity_description.key, BRIGHTNESS_OFF
+        )

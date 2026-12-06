@@ -1,63 +1,87 @@
 """Switch platform for Dalibor Farny Nixie Clock."""
 from __future__ import annotations
 
-import logging
+from dataclasses import dataclass
 from typing import Any
 
-from homeassistant.components.switch import SwitchEntity
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
-from .entity import NixieClockEntity
+from .coordinator import NixieConfigEntry
+from .entity import NixieClockEntity, NixieEntityDescription
 
-_LOGGER = logging.getLogger(__name__)
+
+@dataclass(frozen=True, kw_only=True)
+class NixieSwitchDescription(SwitchEntityDescription, NixieEntityDescription):
+    """Describes a switch backed by a two-valued clock parameter."""
+
+    on_value: int
+    off_value: int
+
+
+SWITCHES = (
+    NixieSwitchDescription(
+        key="format",
+        name="24h Format",
+        icon="mdi:clock-time-twelve",
+        on_value=24,
+        off_value=12,
+        unique_suffix="24h_format",
+    ),
+    NixieSwitchDescription(
+        key="leadingzero",
+        name="Leading Zero",
+        icon="mdi:numeric-0-box-outline",
+        on_value=2,
+        off_value=1,
+        unique_suffix="leading_zero",
+    ),
+    NixieSwitchDescription(
+        key="powerlight",
+        name="Power Light",
+        icon="mdi:lightbulb-on-outline",
+        on_value=1,
+        off_value=2,
+        unique_suffix="power_light",
+    ),
+)
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: NixieConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Dalibor Farny Nixie Clock switches."""
-    data = hass.data[DOMAIN][entry.entry_id]
-    coordinator = data["coordinator"]
-    api = data["api"]
-    clock_id = data["clock_id"]
-    device_info = data["device_info"]
-    clock_name = data["clock_name"]
-    product_name = data["product_name"]
-
+    coordinator = entry.runtime_data
     async_add_entities(
-        [
-            NixieClockFormatSwitch(coordinator, api, clock_id, device_info, clock_name, product_name),
-        ]
+        NixieClockSwitch(coordinator, description)
+        for description in SWITCHES
+        if coordinator.supports(description.key)
     )
 
 
-class NixieClockFormatSwitch(NixieClockEntity, SwitchEntity):
-    """24h format switch."""
+class NixieClockSwitch(NixieClockEntity, SwitchEntity):
+    """Switch for a two-valued clock parameter."""
 
-    _attr_icon = "mdi:clock-time-twelve"
-
-    def __init__(self, coordinator, api, clock_id: str, device_info: dict, clock_name: str, product_name: str) -> None:
-        """Initialize the switch."""
-        super().__init__(coordinator, clock_id, device_info, clock_name, product_name)
-        self._api = api
-        self._attr_unique_id = f"{clock_id}_24h_format"
-        self._attr_name = f"{clock_name} 24h Format"
+    entity_description: NixieSwitchDescription
 
     @property
-    def is_on(self) -> bool:
-        """Return true if 24h format is enabled."""
-        value = self.coordinator.data.get("format")
-        return value == 24
+    def is_on(self) -> bool | None:
+        """Return true if the switch is on."""
+        if (value := self.value) is None:
+            return None
+        return int(value) == self.entity_description.on_value
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        """Turn on 24h format."""
-        await self.coordinator.async_set_parameter("format", 24)
+        """Turn the switch on."""
+        await self.coordinator.async_set_parameter(
+            self.entity_description.key, self.entity_description.on_value
+        )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        """Turn off 24h format (use 12h)."""
-        await self.coordinator.async_set_parameter("format", 12)
+        """Turn the switch off."""
+        await self.coordinator.async_set_parameter(
+            self.entity_description.key, self.entity_description.off_value
+        )

@@ -1,3 +1,4 @@
 {
-  "name": "Dalibor Farny Nixie Clock"
+  "name": "Dalibor Farny Nixie Clock",
+  "homeassistant": "2024.6.0"
 }

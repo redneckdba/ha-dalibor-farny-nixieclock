@@ -1,8 +1,15 @@
 """Constants for the Dalibor Farny Nixie Clock integration."""
 
 DOMAIN = "dalibor_farny_nixie"
+MANUFACTURER = "Dalibor Farny"
 
-# API Constants
+# Config entry data
+CONF_CONNECTION = "connection"
+CONNECTION_LOCAL = "local"
+CONNECTION_CLOUD = "cloud"
+CONF_CLOCK_ID = "clock_id"
+
+# Cloud API Constants
 API_URL = "https://api.daliborfarny.com"
 CLIENT_ID = "3rdparty"
 CLIENT_SECRET = "ws7TQHXp5W6444t4"
@@ -65,6 +72,20 @@ DST_MODES = {
     1: "Off",
     2: "On",
     3: "Auto",
+}
+
+# Cathode cleaning interval (slotmachineperiod)
+CATHODE_CLEANING_MODES = {
+    1: "Every minute",
+    10: "Every 10 minutes",
+    30: "Every 30 minutes",
+    98: "Daily at 03:00",
+}
+
+# Connectivity mode
+CONNECTIVITY_MODES = {
+    1: "Online",
+    2: "Offline",
 }
 
 # Timezone mapping

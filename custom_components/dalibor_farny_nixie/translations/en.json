@@ -1,0 +1,90 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Dalibor Farny Nixie Clock",
+        "description": "How should Home Assistant connect to the clock?",
+        "menu_options": {
+          "local": "Local network (firmware 1.041 or newer, recommended)",
+          "cloud": "Dalibor Farny cloud (account)"
+        }
+      },
+      "local": {
+        "title": "Connect over the local network",
+        "description": "Enter the IP address or hostname of the clock (e.g. 192.168.1.100 or puri4-0095). You find the IP in your router's client list or in the network info of the mobile app. Requires clock firmware 1.041 or newer.",
+        "data": {
+          "host": "Host"
+        }
+      },
+      "discovery_confirm": {
+        "description": "Add the nixie clock {name} at {host}?"
+      },
+      "cloud": {
+        "title": "Connect through the cloud",
+        "description": "Enter your Dalibor Farny account credentials (the same as for the app / user.daliborfarny.com).",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect. Check the address, that the clock is on the network and that its firmware is 1.041 or newer.",
+      "invalid_auth": "Invalid email or password",
+      "unsupported_firmware": "The clock has no local API. Update the clock firmware to 1.041 or newer in the mobile app.",
+      "no_clocks": "No clocks found for this account",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This clock is already configured",
+      "cannot_connect": "Failed to connect to the clock",
+      "unsupported_firmware": "The clock has no local API (firmware older than 1.041)"
+    }
+  },
+  "services": {
+    "display_text": {
+      "name": "Display text",
+      "description": "Shows custom digits on the tubes.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "Up to 8 characters (6 tubes + 2 colon tubes). \"_\" blanks a position, \":\" both dots, \".\" lower dot, \";\" upper dot."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "Seconds until the clock returns to the time (rounded up to the next square number). Leave empty to keep the current setting."
+        }
+      }
+    },
+    "start_countdown": {
+      "name": "Start countdown",
+      "description": "Starts a countdown on the clock.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "Length of the countdown (max. 99:59:59)."
+        }
+      }
+    },
+    "stopwatch": {
+      "name": "Stopwatch",
+      "description": "Controls the stopwatch of the clock (local connection only).",
+      "fields": {
+        "action": {
+          "name": "Action",
+          "description": "Start/continue, pause or reset the stopwatch."
+        }
+      }
+    }
+  },
+  "selector": {
+    "stopwatch_action": {
+      "options": {
+        "start": "Start",
+        "pause": "Pause",
+        "reset": "Reset"
+      }
+    }
+  }
+}

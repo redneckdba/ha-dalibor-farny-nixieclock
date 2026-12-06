@@ -1,22 +1,45 @@
 """Base entity for Dalibor Farny Nixie Clock."""
 from __future__ import annotations
 
-from homeassistant.helpers.device_registry import DeviceInfo
+from dataclasses import dataclass
+from typing import Any
+
+from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CLOCK_PRODUCTS, DOMAIN
+from .coordinator import NixieClockCoordinator
 
 
-class NixieClockEntity(CoordinatorEntity):
+@dataclass(frozen=True, kw_only=True)
+class NixieEntityDescription(EntityDescription):
+    """Describes a clock entity.
+
+    ``key`` is the API parameter, ``unique_suffix`` is appended to the clock id
+    to build the unique id (kept stable across versions).
+    """
+
+    unique_suffix: str
+
+
+class NixieClockEntity(CoordinatorEntity[NixieClockCoordinator]):
     """Base entity for Nixie Clock."""
 
-    def __init__(self, coordinator, clock_id: str, device_info: dict, clock_name: str, product_name: str) -> None:
+    _attr_has_entity_name = True
+    entity_description: NixieEntityDescription
+
+    def __init__(
+        self, coordinator: NixieClockCoordinator, description: NixieEntityDescription
+    ) -> None:
         """Initialize the entity."""
         super().__init__(coordinator)
-        self._clock_id = clock_id
-        self._device_info_data = device_info
-        self._clock_name = clock_name
-        self._product_name = product_name
+        self.entity_description = description
+        self._attr_unique_id = f"{coordinator.unique_base}_{description.unique_suffix}"
+        self._attr_device_info = coordinator.device
+
+    @property
+    def value(self) -> Any:
+        """Current value of this entity's parameter."""
+        return (self.coordinator.data or {}).get(self.entity_description.key)
 
     @property
     def available(self) -> bool:
@@ -24,33 +47,6 @@ class NixieClockEntity(CoordinatorEntity):
         return super().available and bool((self.coordinator.data or {}).get("online"))
 
     @property
-    def device_info(self) -> DeviceInfo:
-        """Return device information."""
-        product_id = self._device_info_data.get("product_id", "unknown")
-        model = CLOCK_PRODUCTS.get(str(product_id), self._product_name)
-        
-        return DeviceInfo(
-            identifiers={(DOMAIN, self._clock_id)},
-            name=self._clock_name,
-            manufacturer="Dalibor Farny",
-            model=model,
-            sw_version=self.coordinator.data.get("firmware", "unknown"),
-            configuration_url="https://user.daliborfarny.com",
-        )
-
-    @property
-    def extra_state_attributes(self) -> dict:
+    def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return extra state attributes."""
-        attributes = {}
-        
-        if mac := self._device_info_data.get("mac_address"):
-            attributes["mac_address"] = mac
-        
-        if sys_fw := self._device_info_data.get("system_firmware"):
-            attributes["system_firmware"] = sys_fw
-        
-        if product_id := self._device_info_data.get("product_id"):
-            attributes["product_id"] = product_id
-            attributes["clock_type"] = CLOCK_PRODUCTS.get(str(product_id), "Unknown")
-        
-        return attributes
+        return self.coordinator.attributes or None

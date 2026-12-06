@@ -1,0 +1,90 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Dalibor Farny Nixie Clock",
+        "description": "Wie soll Home Assistant mit der Uhr verbunden werden?",
+        "menu_options": {
+          "local": "Lokales Netzwerk (Firmware 1.041 oder neuer, empfohlen)",
+          "cloud": "Dalibor Farny Cloud (Konto)"
+        }
+      },
+      "local": {
+        "title": "Über das lokale Netzwerk verbinden",
+        "description": "IP-Adresse oder Hostname der Uhr eingeben (z. B. 192.168.1.100 oder puri4-0095). Die IP findest du in der Client-Liste des Routers oder in den Netzwerk-Infos der App. Benötigt Uhren-Firmware 1.041 oder neuer.",
+        "data": {
+          "host": "Host"
+        }
+      },
+      "discovery_confirm": {
+        "description": "Nixie-Uhr {name} unter {host} hinzufügen?"
+      },
+      "cloud": {
+        "title": "Über die Cloud verbinden",
+        "description": "Zugangsdaten deines Dalibor-Farny-Kontos eingeben (dieselben wie für die App / user.daliborfarny.com).",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung fehlgeschlagen. Prüfe die Adresse, ob die Uhr im Netzwerk ist und ob die Firmware 1.041 oder neuer ist.",
+      "invalid_auth": "E-Mail oder Passwort falsch",
+      "unsupported_firmware": "Die Uhr hat keine lokale API. Aktualisiere die Firmware der Uhr in der App auf 1.041 oder neuer.",
+      "no_clocks": "Keine Uhren in diesem Konto gefunden",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "abort": {
+      "already_configured": "Diese Uhr ist bereits eingerichtet",
+      "cannot_connect": "Verbindung zur Uhr fehlgeschlagen",
+      "unsupported_firmware": "Die Uhr hat keine lokale API (Firmware älter als 1.041)"
+    }
+  },
+  "services": {
+    "display_text": {
+      "name": "Text anzeigen",
+      "description": "Zeigt eigene Ziffern auf den Röhren an.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "Bis zu 8 Zeichen (6 Röhren + 2 Doppelpunkt-Röhren). \"_\" = leer, \":\" = beide Punkte, \".\" = unterer Punkt, \";\" = oberer Punkt."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "Sekunden, bis die Uhr wieder die Zeit anzeigt (aufgerundet auf die nächste Quadratzahl). Leer lassen, um die aktuelle Einstellung zu behalten."
+        }
+      }
+    },
+    "start_countdown": {
+      "name": "Countdown starten",
+      "description": "Startet einen Countdown auf der Uhr.",
+      "fields": {
+        "duration": {
+          "name": "Dauer",
+          "description": "Länge des Countdowns (max. 99:59:59)."
+        }
+      }
+    },
+    "stopwatch": {
+      "name": "Stoppuhr",
+      "description": "Steuert die Stoppuhr der Uhr (nur bei lokaler Verbindung).",
+      "fields": {
+        "action": {
+          "name": "Aktion",
+          "description": "Stoppuhr starten/fortsetzen, pausieren oder zurücksetzen."
+        }
+      }
+    }
+  },
+  "selector": {
+    "stopwatch_action": {
+      "options": {
+        "start": "Start",
+        "pause": "Pause",
+        "reset": "Zurücksetzen"
+      }
+    }
+  }
+}

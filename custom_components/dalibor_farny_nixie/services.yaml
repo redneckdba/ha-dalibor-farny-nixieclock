@@ -1,0 +1,44 @@
+display_text:
+  target:
+    device:
+      integration: dalibor_farny_nixie
+  fields:
+    text:
+      required: true
+      example: "12_34_56"
+      selector:
+        text:
+    timeout:
+      example: 25
+      selector:
+        number:
+          min: 0
+          max: 65025
+          unit_of_measurement: s
+          mode: box
+
+start_countdown:
+  target:
+    device:
+      integration: dalibor_farny_nixie
+  fields:
+    duration:
+      required: true
+      example: "00:03:00"
+      selector:
+        duration:
+
+stopwatch:
+  target:
+    device:
+      integration: dalibor_farny_nixie
+  fields:
+    action:
+      required: true
+      selector:
+        select:
+          translation_key: stopwatch_action
+          options:
+            - start
+            - pause
+            - reset

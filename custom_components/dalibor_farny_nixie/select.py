@@ -1,211 +1,133 @@
 """Select platform for Dalibor Farny Nixie Clock."""
 from __future__ import annotations
 
-import logging
+from dataclasses import dataclass
 
-from homeassistant.components.select import SelectEntity
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.components.select import SelectEntity, SelectEntityDescription
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
+    CATHODE_CLEANING_MODES,
     COLON_MODES,
+    CONNECTIVITY_MODES,
     DATE_DISPLAY_MODES,
-    DOMAIN,
     DST_MODES,
     SYSTEM_LED_MODES,
     TIMEZONE_MAP,
     TRANSITION_MODES,
 )
-from .entity import NixieClockEntity
+from .coordinator import NixieConfigEntry
+from .entity import NixieClockEntity, NixieEntityDescription
 
-_LOGGER = logging.getLogger(__name__)
+
+@dataclass(frozen=True, kw_only=True)
+class NixieSelectDescription(SelectEntityDescription, NixieEntityDescription):
+    """Describes a select backed by an enumerated clock parameter."""
+
+    values: dict[int, str]
+
+
+SELECTS = (
+    NixieSelectDescription(
+        key="transition",
+        name="Transition",
+        icon="mdi:transition",
+        values=TRANSITION_MODES,
+        unique_suffix="transition",
+    ),
+    NixieSelectDescription(
+        key="colonmode",
+        name="Colon Mode",
+        icon="mdi:dots-vertical",
+        values=COLON_MODES,
+        unique_suffix="colon_mode",
+    ),
+    NixieSelectDescription(
+        key="datedisplay",
+        name="Date Display",
+        icon="mdi:calendar",
+        values=DATE_DISPLAY_MODES,
+        unique_suffix="date_display",
+    ),
+    NixieSelectDescription(
+        key="photonled",
+        name="System LED",
+        icon="mdi:led-on",
+        values=SYSTEM_LED_MODES,
+        unique_suffix="system_led",
+    ),
+    NixieSelectDescription(
+        key="dst",
+        name="Daylight Saving",
+        icon="mdi:clock-time-four",
+        values=DST_MODES,
+        unique_suffix="dst",
+    ),
+    NixieSelectDescription(
+        key="timezone",
+        name="Timezone",
+        icon="mdi:map-clock",
+        values=TIMEZONE_MAP,
+        unique_suffix="timezone",
+    ),
+    NixieSelectDescription(
+        key="slotmachineperiod",
+        name="Cathode Cleaning",
+        icon="mdi:broom",
+        values=CATHODE_CLEANING_MODES,
+        unique_suffix="cathode_cleaning",
+        entity_category=EntityCategory.CONFIG,
+    ),
+    NixieSelectDescription(
+        key="connectivitymode",
+        name="Connectivity Mode",
+        icon="mdi:cloud-outline",
+        values=CONNECTIVITY_MODES,
+        unique_suffix="connectivity_mode",
+        entity_category=EntityCategory.CONFIG,
+    ),
+)
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: NixieConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Dalibor Farny Nixie Clock selects."""
-    data = hass.data[DOMAIN][entry.entry_id]
-    coordinator = data["coordinator"]
-    api = data["api"]
-    clock_id = data["clock_id"]
-    device_info = data["device_info"]
-    clock_name = data["clock_name"]
-    product_name = data["product_name"]
-
+    coordinator = entry.runtime_data
     async_add_entities(
-        [
-            NixieClockTransitionSelect(coordinator, api, clock_id, device_info, clock_name, product_name),
-            NixieClockColonModeSelect(coordinator, api, clock_id, device_info, clock_name, product_name),
-            NixieClockDateDisplaySelect(coordinator, api, clock_id, device_info, clock_name, product_name),
-            NixieClockSystemLEDSelect(coordinator, api, clock_id, device_info, clock_name, product_name),
-            NixieClockDSTSelect(coordinator, api, clock_id, device_info, clock_name, product_name),
-            NixieClockTimezoneSelect(coordinator, api, clock_id, device_info, clock_name, product_name),
-        ]
+        NixieClockSelect(coordinator, description)
+        for description in SELECTS
+        if coordinator.supports(description.key)
     )
 
 
-class NixieClockTransitionSelect(NixieClockEntity, SelectEntity):
-    """Transition mode select."""
+class NixieClockSelect(NixieClockEntity, SelectEntity):
+    """Select for an enumerated clock parameter."""
 
-    _attr_icon = "mdi:transition"
+    entity_description: NixieSelectDescription
 
-    def __init__(self, coordinator, api, clock_id: str, device_info: dict, clock_name: str, product_name: str) -> None:
-        """Initialize the select."""
-        super().__init__(coordinator, clock_id, device_info, clock_name, product_name)
-        self._api = api
-        self._attr_unique_id = f"{clock_id}_transition"
-        self._attr_name = f"{clock_name} Transition"
-        self._attr_options = list(TRANSITION_MODES.values())
+    @property
+    def options(self) -> list[str]:
+        """Return the available options."""
+        return list(self.entity_description.values.values())
 
     @property
     def current_option(self) -> str | None:
         """Return the selected option."""
-        value = self.coordinator.data.get("transition")
-        return TRANSITION_MODES.get(value)
+        value = self.value
+        if value is None:
+            return None
+        return self.entity_description.values.get(int(value))
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
-        # Find the key for this value
-        for key, value in TRANSITION_MODES.items():
-            if value == option:
-                await self.coordinator.async_set_parameter("transition", key)
-                break
-
-
-class NixieClockColonModeSelect(NixieClockEntity, SelectEntity):
-    """Colon mode select."""
-
-    _attr_icon = "mdi:dots-vertical"
-
-    def __init__(self, coordinator, api, clock_id: str, device_info: dict, clock_name: str, product_name: str) -> None:
-        """Initialize the select."""
-        super().__init__(coordinator, clock_id, device_info, clock_name, product_name)
-        self._api = api
-        self._attr_unique_id = f"{clock_id}_colon_mode"
-        self._attr_name = f"{clock_name} Colon Mode"
-        self._attr_options = list(COLON_MODES.values())
-
-    @property
-    def current_option(self) -> str | None:
-        """Return the selected option."""
-        value = self.coordinator.data.get("colon_mode")
-        return COLON_MODES.get(value)
-
-    async def async_select_option(self, option: str) -> None:
-        """Change the selected option."""
-        for key, value in COLON_MODES.items():
-            if value == option:
-                await self.coordinator.async_set_parameter("colonmode", key)
-                break
-
-
-class NixieClockDateDisplaySelect(NixieClockEntity, SelectEntity):
-    """Date display mode select."""
-
-    _attr_icon = "mdi:calendar"
-
-    def __init__(self, coordinator, api, clock_id: str, device_info: dict, clock_name: str, product_name: str) -> None:
-        """Initialize the select."""
-        super().__init__(coordinator, clock_id, device_info, clock_name, product_name)
-        self._api = api
-        self._attr_unique_id = f"{clock_id}_date_display"
-        self._attr_name = f"{clock_name} Date Display"
-        self._attr_options = list(DATE_DISPLAY_MODES.values())
-
-    @property
-    def current_option(self) -> str | None:
-        """Return the selected option."""
-        value = self.coordinator.data.get("date_display")
-        return DATE_DISPLAY_MODES.get(value)
-
-    async def async_select_option(self, option: str) -> None:
-        """Change the selected option."""
-        for key, value in DATE_DISPLAY_MODES.items():
-            if value == option:
-                await self.coordinator.async_set_parameter("datedisplay", key)
-                break
-
-
-class NixieClockSystemLEDSelect(NixieClockEntity, SelectEntity):
-    """System LED mode select."""
-
-    _attr_icon = "mdi:led-on"
-
-    def __init__(self, coordinator, api, clock_id: str, device_info: dict, clock_name: str, product_name: str) -> None:
-        """Initialize the select."""
-        super().__init__(coordinator, clock_id, device_info, clock_name, product_name)
-        self._api = api
-        self._attr_unique_id = f"{clock_id}_system_led"
-        self._attr_name = f"{clock_name} System LED"
-        self._attr_options = list(SYSTEM_LED_MODES.values())
-
-    @property
-    def current_option(self) -> str | None:
-        """Return the selected option."""
-        value = self.coordinator.data.get("system_led_mode")
-        return SYSTEM_LED_MODES.get(value)
-
-    async def async_select_option(self, option: str) -> None:
-        """Change the selected option."""
-        for key, value in SYSTEM_LED_MODES.items():
-            if value == option:
-                await self.coordinator.async_set_parameter("photonled", key)
-                break
-
-
-class NixieClockDSTSelect(NixieClockEntity, SelectEntity):
-    """DST mode select."""
-
-    _attr_icon = "mdi:clock-time-four"
-
-    def __init__(self, coordinator, api, clock_id: str, device_info: dict, clock_name: str, product_name: str) -> None:
-        """Initialize the select."""
-        super().__init__(coordinator, clock_id, device_info, clock_name, product_name)
-        self._api = api
-        self._attr_unique_id = f"{clock_id}_dst"
-        self._attr_name = f"{clock_name} Daylight Saving"
-        self._attr_options = list(DST_MODES.values())
-
-    @property
-    def current_option(self) -> str | None:
-        """Return the selected option."""
-        value = self.coordinator.data.get("dst")
-        return DST_MODES.get(value)
-
-    async def async_select_option(self, option: str) -> None:
-        """Change the selected option."""
-        for key, value in DST_MODES.items():
-            if value == option:
-                await self.coordinator.async_set_parameter("dst", key)
-                break
-
-
-class NixieClockTimezoneSelect(NixieClockEntity, SelectEntity):
-    """Timezone select."""
-
-    _attr_icon = "mdi:map-clock"
-
-    def __init__(self, coordinator, api, clock_id: str, device_info: dict, clock_name: str, product_name: str) -> None:
-        """Initialize the select."""
-        super().__init__(coordinator, clock_id, device_info, clock_name, product_name)
-        self._api = api
-        self._attr_unique_id = f"{clock_id}_timezone"
-        self._attr_name = f"{clock_name} Timezone"
-        self._attr_options = list(TIMEZONE_MAP.values())
-
-    @property
-    def current_option(self) -> str | None:
-        """Return the selected option."""
-        value = self.coordinator.data.get("timezone")
-        return TIMEZONE_MAP.get(value)
-
-    async def async_select_option(self, option: str) -> None:
-        """Change the selected option."""
-        for key, value in TIMEZONE_MAP.items():
-            if value == option:
-                await self.coordinator.async_set_parameter("timezone", key)
-                break
+        for key, label in self.entity_description.values.items():
+            if label == option:
+                await self.coordinator.async_set_parameter(
+                    self.entity_description.key, key
+                )
+                return

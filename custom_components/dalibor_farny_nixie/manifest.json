@@ -3,10 +3,11 @@
   "name": "Dalibor Farny Nixie Clock",
   "codeowners": ["@redneckdba"],
   "config_flow": true,
+  "dhcp": [{ "hostname": "puri*" }],
   "documentation": "https://github.com/redneckdba/ha-dalibor-farny-nixieclock",
-  "issue_tracker": "https://github.com/redneckdba/ha-dalibor-farny-nixieclock/issues",
   "integration_type": "device",
-  "iot_class": "cloud_polling",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/redneckdba/ha-dalibor-farny-nixieclock/issues",
   "requirements": [],
-  "version": "1.2.0"
+  "version": "2.0.0"
 }
