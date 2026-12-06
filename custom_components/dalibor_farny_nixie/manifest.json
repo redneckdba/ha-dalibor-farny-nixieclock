@@ -1,0 +1,12 @@
+{
+  "domain": "dalibor_farny_nixie",
+  "name": "Dalibor Farny Nixie Clock",
+  "codeowners": ["@redneckdba"],
+  "config_flow": true,
+  "documentation": "https://github.com/redneckdba/homeassistant-custom_components/tree/main/dalibor_farny_nixie",
+  "issue_tracker": "https://github.com/redneckdba/homeassistant-custom_components/issues",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "1.1.0"
+}

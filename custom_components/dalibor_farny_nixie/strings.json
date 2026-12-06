@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Dalibor Farny Nixie Clock Setup",
+        "description": "Enter your Dalibor Farny account credentials",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to Dalibor Farny API",
+      "no_clocks": "No clocks found for this account",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This clock is already configured"
+    }
+  }
+}
