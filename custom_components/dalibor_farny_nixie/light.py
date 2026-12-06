@@ -15,7 +15,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import BRIGHTNESS_MAP, BRIGHTNESS_REVERSE_MAP
 from .coordinator import NixieConfigEntry
-from .entity import NixieClockEntity, NixieEntityDescription
+from .entity import NixieClockEntity, NixieEntityDescription, is_supported
 
 BRIGHTNESS_OFF = 1
 BRIGHTNESS_LOWEST = 6  # "Very Low"
@@ -50,7 +50,7 @@ async def async_setup_entry(
     async_add_entities(
         NixieClockLight(coordinator, description)
         for description in LIGHTS
-        if coordinator.supports(description.key)
+        if is_supported(coordinator, description)
     )
 
 

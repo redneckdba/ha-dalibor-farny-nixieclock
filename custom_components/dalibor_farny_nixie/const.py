@@ -79,7 +79,14 @@ CATHODE_CLEANING_MODES = {
     1: "Every minute",
     10: "Every 10 minutes",
     30: "Every 30 minutes",
-    98: "Daily at 03:00",
+    98: "Night only (03:00)",
+    99: "Off",
+}
+
+# Time source (timesync)
+TIME_SYNC_MODES = {
+    1: "Automatic (internet)",
+    2: "Manual",
 }
 
 # Connectivity mode
@@ -129,8 +136,8 @@ TIMEZONE_MAP = {
     36: "(UTC+01:00) Belgrade, Bratislava, Budapest, Ljubljana, Prague",
     37: "(UTC+01:00) Sarajevo, Skopje, Warsaw, Zagreb",
     38: "(UTC+01:00) Brussels, Copenhagen, Madrid, Paris",
-    39: "(UTC+01:00) Amsterdam, Berlin, Bern, Rome, Stockholm, Vienna",
-    40: "(UTC+01:00) West Central Africa",
+    39: "(UTC+01:00) West Central Africa",
+    40: "(UTC+01:00) Amsterdam, Berlin, Bern, Rome, Stockholm, Vienna",
     41: "(UTC+01:00) Windhoek",
     42: "(UTC+02:00) Minsk",
     43: "(UTC+02:00) Cairo",

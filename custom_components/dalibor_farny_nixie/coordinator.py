@@ -29,6 +29,9 @@ _LOGGER = logging.getLogger(__name__)
 # Local API: one request for the status, one for all settings
 LOCAL_UPDATE_INTERVAL = timedelta(seconds=30)
 
+# /v1/settings reports this value for settings the clock model does not have
+UNSUPPORTED_VALUE = 255
+
 # Cloud API: how often the coordinator runs (online check + due parameters)
 CLOUD_UPDATE_INTERVAL = timedelta(seconds=60)
 
@@ -49,6 +52,14 @@ CLOUD_PARAMETERS: dict[str, timedelta] = {
 }
 
 type NixieConfigEntry = ConfigEntry[NixieClockCoordinator]
+
+
+def _product_id(value: Any) -> int | None:
+    """Product id as int, or None."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _model(product: Any, fallback: str | None) -> str:
@@ -97,6 +108,8 @@ class NixieClockCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         # Extra state attributes shown on every entity
         self.attributes: dict[str, Any] = {}
+        # Dalibor Farny product id (e.g. 6 = Puri 4-tube), None if unknown
+        self.product_id: int | None = None
 
     def supports(self, parameter: str) -> bool:
         """Return True if the clock exposes this parameter."""
@@ -137,10 +150,16 @@ class LocalCoordinator(NixieClockCoordinator):
         )
         self.api = api
 
+    def supports(self, parameter: str) -> bool:
+        """The clock reports 255 for settings its model does not have."""
+        data = self.data or {}
+        return parameter in data and data[parameter] != UNSUPPORTED_VALUE
+
     def _set_device(self, info: dict[str, Any]) -> None:
         """Build the device info from /v1/info."""
         mac = format_mac(str(info["mac"])) if info.get("mac") else None
         model = _model(info.get("product"), None)
+        self.product_id = _product_id(info.get("product"))
         serial = info.get("serial")
         hardware = info.get("hw")
         self.device = DeviceInfo(
@@ -190,6 +209,9 @@ class LocalCoordinator(NixieClockCoordinator):
             rssi=info.get("rssi"),
             firmware=info.get("fw"),
             ip_address=info.get("ip"),
+            # Clock's own local time, used for the night mode sensor
+            weekday=info.get("wd"),  # 1 = Sunday
+            local_time=info.get("lt"),
         )
         return data
 
@@ -232,6 +254,7 @@ class CloudCoordinator(NixieClockCoordinator):
 
         product_id = info.get("product_id") or self._clock.get("id_product")
         model = _model(product_id, self._clock.get("product_name"))
+        self.product_id = _product_id(product_id)
         self.device = DeviceInfo(
             identifiers={(DOMAIN, self.clock_id)},
             name=self._clock.get("name", "Nixie Clock"),

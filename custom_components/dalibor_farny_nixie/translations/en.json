@@ -76,6 +76,28 @@
           "description": "Start/continue, pause or reset the stopwatch."
         }
       }
+    },
+    "set_night_schedule": {
+      "name": "Set night schedule",
+      "description": "Sets the hours in which the clock uses the night brightness (local connection only). Either choose days with start and end, or give the whole week as schedule.",
+      "fields": {
+        "days": {
+          "name": "Days",
+          "description": "Days to change. Empty = all days. The other days keep their schedule."
+        },
+        "start": {
+          "name": "Night starts",
+          "description": "Full hour, e.g. 22:00. Without start and end the chosen days get no night mode."
+        },
+        "end": {
+          "name": "Night ends",
+          "description": "Full hour, e.g. 07:00 (00:00 = midnight). A range past midnight (22:00-07:00) covers 0-7 and 22-24 h of each chosen day. Start = end means the whole day."
+        },
+        "schedule": {
+          "name": "Weekly schedule",
+          "description": "Whole week as {\"1\": [24 x 0/1], ..., \"7\": [...]}, 1 = Sunday, 1 = night. Replaces the full schedule."
+        }
+      }
     }
   },
   "selector": {
@@ -84,6 +106,17 @@
         "start": "Start",
         "pause": "Pause",
         "reset": "Reset"
+      }
+    },
+    "weekday": {
+      "options": {
+        "monday": "Monday",
+        "tuesday": "Tuesday",
+        "wednesday": "Wednesday",
+        "thursday": "Thursday",
+        "friday": "Friday",
+        "saturday": "Saturday",
+        "sunday": "Sunday"
       }
     }
   }

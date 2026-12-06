@@ -42,3 +42,35 @@ stopwatch:
             - start
             - pause
             - reset
+
+set_night_schedule:
+  target:
+    device:
+      integration: dalibor_farny_nixie
+  fields:
+    days:
+      example: ["monday", "tuesday", "wednesday", "thursday", "friday"]
+      selector:
+        select:
+          multiple: true
+          translation_key: weekday
+          options:
+            - monday
+            - tuesday
+            - wednesday
+            - thursday
+            - friday
+            - saturday
+            - sunday
+    start:
+      example: "22:00"
+      selector:
+        time:
+    end:
+      example: "07:00"
+      selector:
+        time:
+    schedule:
+      example: '{"1": [1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1], "2": [...], "7": [...]}'
+      selector:
+        object:

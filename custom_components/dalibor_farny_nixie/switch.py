@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .coordinator import NixieConfigEntry
-from .entity import NixieClockEntity, NixieEntityDescription
+from .entity import NixieClockEntity, NixieEntityDescription, is_supported
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -44,6 +44,16 @@ SWITCHES = (
         on_value=1,
         off_value=2,
         unique_suffix="power_light",
+        products=(3, 9),
+    ),
+    NixieSwitchDescription(
+        key="windowled",
+        name="Window LED",
+        icon="mdi:led-outline",
+        on_value=2,
+        off_value=1,
+        unique_suffix="window_led",
+        products=(20,),
     ),
 )
 
@@ -58,7 +68,7 @@ async def async_setup_entry(
     async_add_entities(
         NixieClockSwitch(coordinator, description)
         for description in SWITCHES
-        if coordinator.supports(description.key)
+        if is_supported(coordinator, description)
     )
 
 

@@ -31,13 +31,15 @@ The local API is documented for the Puri Nixie Clock. Other clocks with a firmwa
 - **System LED**: Always On, Off when online, Always Off
 - **Daylight Saving**: Off, On, Auto
 - **Timezone**: all timezones supported by the clock
-- **Cathode Cleaning** *(local)*: every minute, every 10 / 30 minutes, daily at 03:00
+- **Cathode Cleaning** *(local)*: every minute, every 10 / 30 minutes, night only (03:00), off
+- **Time Source** *(local)*: Automatic (internet), Manual
 - **Connectivity Mode** *(local)*: Online, Offline. In offline mode the clock does not connect to the cloud, which the local connection does not need.
 
 **Switches**
 - **24h Format**: on = 24-hour, off = 12-hour
 - **Leading Zero** *(local)*
 - **Power Light** *(local, Nixie Machine only)*
+- **Window LED** *(local, product 20 only)*
 
 **Buttons**
 - **Show Time**: leaves custom text, countdown or slot-machine mode
@@ -49,6 +51,10 @@ The local API is documented for the Puri Nixie Clock. Other clocks with a firmwa
 - **WiFi Signal**: RSSI in dBm
 - **Firmware**: clock firmware version
 - **IP Address** *(local, diagnostic)*
+- **Night Schedule** *(local)*: night-mode hours per week. Attributes show the night hours per weekday (e.g. `monday: 00:00-07:00, 22:00-24:00`) and the whole week as `schedule` (JSON, `1` = Sunday).
+
+**Binary sensor**
+- **Night Mode** *(local)*: on while the schedule uses the night brightness, at the clock's own time
 
 Each entity also has these attributes: MAC address, system firmware, product ID and clock type.
 
@@ -61,6 +67,7 @@ Each entity also has these attributes: MAC address, system firmware, product ID 
 | `dalibor_farny_nixie.display_text` | Shows up to 8 characters on the tubes. `_` blanks a position, `:` `.` `;` control the colon tubes. Optional `timeout` in seconds until the clock shows the time again. |
 | `dalibor_farny_nixie.start_countdown` | Starts a countdown (`duration`, max. 99:59:59). |
 | `dalibor_farny_nixie.stopwatch` | `action`: `start`, `pause` or `reset` *(local only)*. |
+| `dalibor_farny_nixie.set_night_schedule` | Sets the hours with night brightness *(local only)*, see below. |
 
 ```yaml
 action: dalibor_farny_nixie.display_text
@@ -70,6 +77,38 @@ data:
   text: "12_34_56"
   timeout: 25
 ```
+
+### Night schedule
+
+The clock switches between **Brightness (Day)** and **Brightness (Night)** by a weekly schedule with one setting per hour.
+
+Set the night hours for some days. The other days keep their schedule. The clock only switches on full hours. A range past midnight covers the morning and the evening of each chosen day:
+
+```yaml
+action: dalibor_farny_nixie.set_night_schedule
+target:
+  device_id: <your clock>
+data:
+  days: [monday, tuesday, wednesday, thursday, friday]
+  start: "22:00"
+  end: "07:00"
+```
+
+- Leave out `days` to change all days.
+- Leave out `start` and `end` to turn night mode off for the chosen days.
+- `start` equal to `end` (e.g. `00:00` to `00:00`) means night mode all day.
+
+Or set the whole week at once, with 24 values per day (`1` = night) and `1` = Sunday:
+
+```yaml
+data:
+  schedule:
+    "1": [1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1]
+    "2": [1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1]
+    # ... up to "7" (Saturday)
+```
+
+The **Night Schedule** sensor shows the current schedule in the same format (attribute `schedule`).
 
 ## Installation
 
@@ -91,6 +130,7 @@ data:
        └── dalibor_farny_nixie/
            ├── __init__.py
            ├── api.py
+           ├── binary_sensor.py
            ├── button.py
            ├── config_flow.py
            ├── const.py
@@ -98,6 +138,7 @@ data:
            ├── entity.py
            ├── light.py
            ├── manifest.json
+           ├── schedule.py
            ├── select.py
            ├── sensor.py
            ├── services.py

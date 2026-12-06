@@ -19,6 +19,21 @@ class NixieEntityDescription(EntityDescription):
     """
 
     unique_suffix: str
+    # Product ids that have this setting (None = all models)
+    products: tuple[int, ...] | None = None
+
+
+def is_supported(
+    coordinator: NixieClockCoordinator, description: NixieEntityDescription
+) -> bool:
+    """Return True if the entity should be created for this clock."""
+    if not coordinator.supports(description.key):
+        return False
+    return (
+        description.products is None
+        or coordinator.product_id is None
+        or coordinator.product_id in description.products
+    )
 
 
 class NixieClockEntity(CoordinatorEntity[NixieClockCoordinator]):

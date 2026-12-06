@@ -76,6 +76,28 @@
           "description": "Stoppuhr starten/fortsetzen, pausieren oder zurücksetzen."
         }
       }
+    },
+    "set_night_schedule": {
+      "name": "Nachtmodus-Zeitplan setzen",
+      "description": "Legt fest, in welchen Stunden die Uhr die Nacht-Helligkeit verwendet (nur bei lokaler Verbindung). Entweder Tage mit Beginn und Ende wählen oder die ganze Woche als Zeitplan angeben.",
+      "fields": {
+        "days": {
+          "name": "Tage",
+          "description": "Zu ändernde Tage. Leer = alle Tage. Die übrigen Tage behalten ihren Zeitplan."
+        },
+        "start": {
+          "name": "Nacht beginnt",
+          "description": "Volle Stunde, z. B. 22:00. Ohne Beginn und Ende haben die gewählten Tage keinen Nachtmodus."
+        },
+        "end": {
+          "name": "Nacht endet",
+          "description": "Volle Stunde, z. B. 07:00 (00:00 = Mitternacht). Ein Bereich über Mitternacht (22:00-07:00) umfasst 0-7 und 22-24 Uhr jedes gewählten Tages. Beginn = Ende bedeutet den ganzen Tag."
+        },
+        "schedule": {
+          "name": "Wochenplan",
+          "description": "Ganze Woche als {\"1\": [24 x 0/1], ..., \"7\": [...]}, 1 = Sonntag, 1 = Nacht. Ersetzt den ganzen Zeitplan."
+        }
+      }
     }
   },
   "selector": {
@@ -84,6 +106,17 @@
         "start": "Start",
         "pause": "Pause",
         "reset": "Zurücksetzen"
+      }
+    },
+    "weekday": {
+      "options": {
+        "monday": "Montag",
+        "tuesday": "Dienstag",
+        "wednesday": "Mittwoch",
+        "thursday": "Donnerstag",
+        "friday": "Freitag",
+        "saturday": "Samstag",
+        "sunday": "Sonntag"
       }
     }
   }

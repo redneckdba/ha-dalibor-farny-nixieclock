@@ -15,11 +15,12 @@ from .const import (
     DATE_DISPLAY_MODES,
     DST_MODES,
     SYSTEM_LED_MODES,
+    TIME_SYNC_MODES,
     TIMEZONE_MAP,
     TRANSITION_MODES,
 )
 from .coordinator import NixieConfigEntry
-from .entity import NixieClockEntity, NixieEntityDescription
+from .entity import NixieClockEntity, NixieEntityDescription, is_supported
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -43,6 +44,7 @@ SELECTS = (
         icon="mdi:dots-vertical",
         values=COLON_MODES,
         unique_suffix="colon_mode",
+        products=(2, 6, 8, 15),
     ),
     NixieSelectDescription(
         key="datedisplay",
@@ -81,6 +83,14 @@ SELECTS = (
         entity_category=EntityCategory.CONFIG,
     ),
     NixieSelectDescription(
+        key="timesync",
+        name="Time Source",
+        icon="mdi:clock-check-outline",
+        values=TIME_SYNC_MODES,
+        unique_suffix="time_sync",
+        entity_category=EntityCategory.CONFIG,
+    ),
+    NixieSelectDescription(
         key="connectivitymode",
         name="Connectivity Mode",
         icon="mdi:cloud-outline",
@@ -101,7 +111,7 @@ async def async_setup_entry(
     async_add_entities(
         NixieClockSelect(coordinator, description)
         for description in SELECTS
-        if coordinator.supports(description.key)
+        if is_supported(coordinator, description)
     )
 
 
