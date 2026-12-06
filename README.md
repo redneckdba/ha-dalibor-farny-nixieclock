@@ -42,7 +42,17 @@ Each entity also has these attributes: MAC address, system firmware, product ID 
 
 ## Installation
 
-1. Copy all files of this repository into `config/custom_components/dalibor_farny_nixie/` of your Home Assistant installation:
+### HACS (recommended)
+
+1. In Home Assistant, open **HACS**.
+2. Open the menu (⋮, top right) → **Custom repositories**.
+3. Add `https://github.com/redneckdba/ha-dalibor-farny-nixieclock` with type **Integration**.
+4. Search for **Dalibor Farny Nixie Clock** in HACS and download it.
+5. Restart Home Assistant.
+
+### Manual
+
+1. Copy the [`custom_components/dalibor_farny_nixie`](https://github.com/redneckdba/ha-dalibor-farny-nixieclock/tree/main/custom_components/dalibor_farny_nixie) folder of this repository into `config/custom_components/` of your Home Assistant installation:
 
    ```
    config/
@@ -114,7 +124,7 @@ logger:
 | All entities unavailable, status `offline` | The clock is not connected to WiFi / the cloud |
 | Change in the official app not visible | Wait up to 15 min, or reload the integration |
 
-Found a bug or have a question? Please open an [issue](https://github.com/redneckdba/dalibor-farny-nixie/issues) and attach the debug log.
+Found a bug or have a question? Please open an [issue](https://github.com/redneckdba/ha-dalibor-farny-nixieclock/issues) and attach the debug log.
 
 ## License
 
