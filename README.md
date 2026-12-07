@@ -128,6 +128,7 @@ The **Night Schedule** sensor shows the current schedule in the same format (att
    config/
    └── custom_components/
        └── dalibor_farny_nixie/
+           ├── brand/          (icon and logo, shown from HA 2026.3)
            ├── __init__.py
            ├── api.py
            ├── binary_sensor.py
